@@ -1,0 +1,63 @@
+# Node modules
+/node_modules/
+
+# Expo build folders
+.expo/
+.expo-shared/
+
+# npm / yarn / pnpm logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Metro bundler cache
+/metro-cache/
+
+# Temporary / cache files
+*.tmp
+*.temp
+*.swp
+*.swo
+*.swn
+*.DS_Store
+
+# Logs
+*.log
+
+# iOS / Xcode
+ios/Pods/
+ios/build/
+ios/*.xcworkspace
+*.xcodeproj/project.xcworkspace/
+*.xcodeproj/xcuserdata/
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+*.iml
+
+# Expo
+*.expo
+.expo/
+.expo-shared/
+web-build/
+
+# Testing coverage
+coverage/
+jest/
+*.snap
+
+# Environment variables
+.env
+.env.*.local
+
+# VSCode
+.vscode/
+
+# MacOS
+.DS_Store
+
+# Other system files
+Thumbs.db
