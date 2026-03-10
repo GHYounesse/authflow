@@ -1,7 +1,8 @@
-import { Text, View } from "react-native";
-import { SplashScreen } from "@/screens/shared/SplashScreen";
+
+
+import OnBoardingScreen from "@/screens/OnBoardingScreen";
 export default function Index() {
   return (
-    <SplashScreen />
+    <OnBoardingScreen />
   );
 }
