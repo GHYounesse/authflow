@@ -1,10 +1,9 @@
-
 import React, { useEffect, useRef } from "react";
 import { View, Image, Animated, Easing, Dimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 
-const { width, height } = Dimensions.get("window"); 
+const { width, height } = Dimensions.get("window");
 export function SplashScreen() {
   const rotate = useRef(new Animated.Value(0)).current;
 
@@ -15,7 +14,7 @@ export function SplashScreen() {
         duration: 2000,
         easing: Easing.linear,
         useNativeDriver: true,
-      })
+      }),
     ).start();
   }, []);
 
@@ -27,7 +26,14 @@ export function SplashScreen() {
   const sizes = [20, 17, 14, 11, 8, 5, 3, 1];
   const radius = width * 0.1;
   return (
-    <SafeAreaView style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fff" }}>
+    <SafeAreaView
+      style={{
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "#fff",
+      }}
+    >
       {/* Logo / Avatar */}
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <Image
@@ -38,7 +44,13 @@ export function SplashScreen() {
       </View>
 
       {/* Custom Loader */}
-      <View style={{ justifyContent: "center", alignItems: "center", marginBottom: 32 }}>
+      <View
+        style={{
+          justifyContent: "center",
+          alignItems: "center",
+          marginBottom: 32,
+        }}
+      >
         <Animated.View
           style={{
             width: radius * 2,
@@ -69,16 +81,16 @@ export function SplashScreen() {
               //   <LinearGradient colors={["#007BFF", "#2AC7B7"]} style={{ flex: 1, borderRadius: 100 }} />
               // </View>
               <LinearGradient
-              key={index}
-              colors={["#007BFF", "#2AC7B7"]}
-              style={{
-                position: "absolute",
-                width: size,
-                height: size,
-                borderRadius: size / 2,
-                transform: [{ translateX: x }, { translateY: y }],
-              }}
-            />
+                key={index}
+                colors={["#007BFF", "#2AC7B7"]}
+                style={{
+                  position: "absolute",
+                  width: size,
+                  height: size,
+                  borderRadius: size / 2,
+                  transform: [{ translateX: x }, { translateY: y }],
+                }}
+              />
             );
           })}
         </Animated.View>

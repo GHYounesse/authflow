@@ -1,52 +1,62 @@
 import { SafeAreaView } from "react-native-safe-area-context";
-import { View, Text, Image, Dimensions,Pressable } from "react-native";
+import { View, Text, Image, Dimensions, Pressable } from "react-native";
 import { Link } from "expo-router";
 import { StyleSheet } from "react-native";
 import Indicators from "@/components/Indicators";
 import { useWindowDimensions } from "react-native";
 
 type WelcomeScreenProps = {
-    total: number;
-    activeIndex: number;
-    setActiveIndex: (index: number) => void;
-}
+  total: number;
+  activeIndex: number;
+  setActiveIndex: (index: number) => void;
+};
 
-export default function WelcomeScreen({ total, activeIndex, setActiveIndex }: WelcomeScreenProps) {
-    const { width } = useWindowDimensions();
-    const handleNext = () => {
-        if (activeIndex < total - 1) {
-            setActiveIndex(activeIndex + 1);
-        }
-    };
-    return (
-        <SafeAreaView  style={styles.container} >
-            <View style={styles.skipRow} >
-                <Link href="/" style={styles.skipText}>Skip</Link>
-            </View>
-            <View style={styles.center} >
-                    <Image
-                      source={require("@/assets/images/welcome_img.png")}
-                       style={{ width: width * 0.75, height: width * 0.75 }}
-                      resizeMode="contain"
-                    />
-                    <Indicators total={total} activeIndex={activeIndex}/>
-                    <View>
-                        <Text style={styles.title} >Welcome to AuthFlow</Text>
-                        <Text style={styles.subtitle}>Your seamless authentication experience starts here.</Text>
-                    </View>
-                  </View>
-            <View style={styles.bottomRow} >
-                <Pressable style={({ pressed }) => [
+export default function WelcomeScreen({
+  total,
+  activeIndex,
+  setActiveIndex,
+}: WelcomeScreenProps) {
+  const { width } = useWindowDimensions();
+  const handleNext = () => {
+    if (activeIndex < total - 1) {
+      setActiveIndex(activeIndex + 1);
+    }
+  };
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.skipRow}>
+        <Link href="/" style={styles.skipText}>
+          Skip
+        </Link>
+      </View>
+      <View style={styles.center}>
+        <Image
+          source={require("@/assets/images/welcome_img.png")}
+          style={{ width: width * 0.75, height: width * 0.75 }}
+          resizeMode="contain"
+        />
+        <Indicators total={total} activeIndex={activeIndex} />
+        <View>
+          <Text style={styles.title}>Welcome to AuthFlow</Text>
+          <Text style={styles.subtitle}>
+            Your seamless authentication experience starts here.
+          </Text>
+        </View>
+      </View>
+      <View style={styles.bottomRow}>
+        <Pressable
+          style={({ pressed }) => [
             styles.button,
             { opacity: pressed ? 0.8 : 1 },
-          ]} onPress={handleNext}>
-                    <Text style={styles.buttonText} >Get Started</Text>
-                </Pressable>
-            </View>
-        </SafeAreaView>
-    );
+          ]}
+          onPress={handleNext}
+        >
+          <Text style={styles.buttonText}>Get Started</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
 }
-
 
 const styles = StyleSheet.create({
   container: {

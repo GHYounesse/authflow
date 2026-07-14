@@ -8,7 +8,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -44,7 +47,6 @@
     "@types/react-native-vector-icons": "^6.4.18",
     "eslint": "^9.39.4",
     "eslint-config-expo": "~10.0.0",
-    "eslint-config-universe": "^15.0.3",
     "prettier": "^3.8.1",
     "typescript": "~5.9.2"
   },

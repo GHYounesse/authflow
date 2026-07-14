@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import {  TextInput, StyleSheet,  Animated } from "react-native";
+import { TextInput, StyleSheet, Animated } from "react-native";
 
 interface CustomOtpInputProps {
   length?: number;
@@ -23,15 +23,34 @@ export default function CustomOtpInput({
 
   const shakeAnim = useRef(new Animated.Value(0)).current;
 
-  
   useEffect(() => {
     if (error) {
       Animated.sequence([
-        Animated.timing(shakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: -8, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 8, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
+        Animated.timing(shakeAnim, {
+          toValue: -10,
+          duration: 50,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 10,
+          duration: 50,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: -8,
+          duration: 50,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 8,
+          duration: 50,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 0,
+          duration: 50,
+          useNativeDriver: true,
+        }),
       ]).start();
     }
   }, [error]);
@@ -66,7 +85,9 @@ export default function CustomOtpInput({
   };
 
   return (
-    <Animated.View style={[styles.container, { transform: [{ translateX: shakeAnim }] }]}>
+    <Animated.View
+      style={[styles.container, { transform: [{ translateX: shakeAnim }] }]}
+    >
       {Array.from({ length }).map((_, index) => (
         <TextInput
           key={index}

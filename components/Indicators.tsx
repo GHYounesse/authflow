@@ -28,40 +28,45 @@ export default function Indicators({ total, activeIndex }: Props) {
       Animated.timing(opacities[i], {
         toValue: i <= activeIndex ? 1 : 0.5,
         duration: 300,
-        useNativeDriver: false, 
+        useNativeDriver: false,
       }).start();
     }
   }, [activeIndex]);
   return (
-     <View style={styles.container}>
+    <View style={styles.container}>
       {Array.from({ length: total }).map((_, index) => (
-        <LinearGradient 
+        <LinearGradient
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }} style={{
-            height: 8,
-            borderRadius: 9999,
-          }} key={index} colors={index <= activeIndex ? ["#007BFF", "#2AC7B7"] : ["#535557", "#535557"]} > 
-        <Animated.View
-          
+          end={{ x: 1, y: 0 }}
           style={{
             height: 8,
             borderRadius: 9999,
-            width: widths[index],
-            opacity: opacities[index],
           }}
-        />
+          key={index}
+          colors={
+            index <= activeIndex
+              ? ["#007BFF", "#2AC7B7"]
+              : ["#535557", "#535557"]
+          }
+        >
+          <Animated.View
+            style={{
+              height: 8,
+              borderRadius: 9999,
+              width: widths[index],
+              opacity: opacities[index],
+            }}
+          />
         </LinearGradient>
       ))}
     </View>
   );
 }
-const styles= StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-  
-
-})
+});
