@@ -1,9 +1,15 @@
 import { SafeAreaView } from "react-native-safe-area-context";
-import { View, Text, Image, Dimensions, Pressable } from "react-native";
-import { Link } from "expo-router";
-import { StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
+import { useRouter } from "expo-router";
 import Indicators from "@/components/Indicators";
-import { useWindowDimensions } from "react-native";
+import { colors } from "@/constants/theme";
 
 type ScreenProps = {
   total: number;
@@ -17,13 +23,14 @@ export default function GetStartedScreen({
   setActiveIndex,
 }: ScreenProps) {
   const { width } = useWindowDimensions();
+  const router = useRouter();
   const handleBack = () => {
     if (activeIndex > 0) {
       setActiveIndex(activeIndex - 1);
     }
   };
   const handleGetStarted = () => {
-    // Navigate to the main app or authentication screen
+    router.push("/register");
   };
   return (
     <SafeAreaView style={styles.container}>
@@ -64,7 +71,7 @@ export default function GetStartedScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.white,
     paddingHorizontal: 20,
   },
   skipRow: {
@@ -75,7 +82,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#007BFF",
+    color: colors.primary,
   },
   center: {
     flex: 1,
@@ -86,12 +93,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#007BFF",
+    color: colors.primary,
     textAlign: "center",
   },
   subtitle: {
     fontSize: 16,
-    color: "#2AC7B7",
+    color: colors.accent,
     textAlign: "center",
     marginTop: 8,
     fontWeight: "500",
@@ -102,7 +109,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   button: {
-    backgroundColor: "#007BFF",
+    backgroundColor: colors.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
@@ -110,7 +117,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#fff",
+    color: colors.white,
   },
   backButton: {
     paddingHorizontal: 20,
@@ -119,6 +126,6 @@ const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#007BFF",
+    color: colors.primary,
   },
 });

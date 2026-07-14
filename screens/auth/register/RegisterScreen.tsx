@@ -14,8 +14,13 @@ import React, { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Icon from "react-native-vector-icons/Ionicons";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
+import { colors } from "@/constants/theme";
+import { registerUser } from "@/services/auth";
+import { ApiError } from "@/services/api";
+
 export default function RegisterScreen() {
+  const router = useRouter();
   const { width } = useWindowDimensions();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -23,6 +28,8 @@ export default function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [errors, setErrors] = useState({
     name: "",
     email: "",
@@ -72,6 +79,23 @@ export default function RegisterScreen() {
     password &&
     confirmPassword &&
     password === confirmPassword;
+
+  const handleSubmit = async () => {
+    if (!validateForm()) return;
+
+    try {
+      setSubmitting(true);
+      setSubmitError(null);
+      await registerUser({ name, email, password });
+      router.push({ pathname: "/verify-email", params: { email } });
+    } catch (err: unknown) {
+      setSubmitError(
+        err instanceof ApiError ? err.message : "Une erreur est survenue",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
   return (
     <SafeAreaView style={[styles.container]}>
       <KeyboardAvoidingView
@@ -97,7 +121,7 @@ export default function RegisterScreen() {
                 placeholder="Enter your name"
                 style={styles.input}
                 onChangeText={setName}
-                placeholderTextColor="#999"
+                placeholderTextColor={colors.placeholder}
                 value={name}
               />
               {errors.name ? (
@@ -111,15 +135,15 @@ export default function RegisterScreen() {
                 <Icon
                   name="mail-outline"
                   size={22}
-                  color="#666"
-                  style={{ paddingHorizontal: 10 }}
+                  color={colors.textMuted}
+                  style={styles.emailIcon}
                 />
                 <TextInput
-                  style={{ flex: 1, paddingVertical: 10 }}
+                  style={styles.emailInput}
                   onChangeText={setEmail}
                   placeholder="Enter your email address"
                   value={email}
-                  placeholderTextColor="#999"
+                  placeholderTextColor={colors.placeholder}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -137,7 +161,7 @@ export default function RegisterScreen() {
                   style={styles.passwordInput}
                   onChangeText={setPassword}
                   value={password}
-                  placeholderTextColor="#999"
+                  placeholderTextColor={colors.placeholder}
                   placeholder="Enter your password"
                   secureTextEntry={!showPassword}
                   autoCorrect={false}
@@ -145,12 +169,12 @@ export default function RegisterScreen() {
 
                 <TouchableOpacity
                   onPress={() => setShowPassword(!showPassword)}
-                  style={{ padding: 5 }}
+                  style={styles.eyeButton}
                 >
                   <Icon
                     name={showPassword ? "eye-off" : "eye"}
                     size={22}
-                    color="#666"
+                    color={colors.textMuted}
                   />
                 </TouchableOpacity>
               </View>
@@ -166,7 +190,7 @@ export default function RegisterScreen() {
                   style={styles.passwordInput}
                   onChangeText={setConfirmPassword}
                   value={confirmPassword}
-                  placeholderTextColor="#999"
+                  placeholderTextColor={colors.placeholder}
                   placeholder="Confirm your password"
                   secureTextEntry={!showConfirmPassword}
                   autoCorrect={false}
@@ -174,12 +198,12 @@ export default function RegisterScreen() {
 
                 <TouchableOpacity
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={{ padding: 5 }}
+                  style={styles.eyeButton}
                 >
                   <Icon
                     name={showConfirmPassword ? "eye-off" : "eye"}
                     size={22}
-                    color="#666"
+                    color={colors.textMuted}
                   />
                 </TouchableOpacity>
               </View>
@@ -187,14 +211,16 @@ export default function RegisterScreen() {
                 <Text style={styles.errorText}>{errors.confirmPassword}</Text>
               ) : null}
             </View>
+            {submitError ? (
+              <Text style={styles.errorText}>{submitError}</Text>
+            ) : null}
             <TouchableOpacity
-              style={[styles.button, { opacity: isValid ? 1 : 0.5 }]}
-              disabled={!isValid}
-              onPress={() => {
-                if (validateForm()) {
-                  console.log("Form is valid! Submit to API");
-                }
-              }}
+              style={[
+                styles.button,
+                { opacity: isValid && !submitting ? 1 : 0.5 },
+              ]}
+              disabled={!isValid || submitting}
+              onPress={handleSubmit}
             >
               <Text style={styles.buttonText}>Register</Text>
             </TouchableOpacity>
@@ -224,7 +250,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#007BFF",
+    color: colors.primary,
     textAlign: "center",
     paddingTop: 10,
   },
@@ -240,7 +266,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#007BFF",
+    color: colors.primary,
     textAlign: "center",
   },
   input: {
@@ -249,9 +275,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     width: "100%",
     borderRadius: 10,
-    borderColor: "#007BFF",
-    backgroundColor: "#fff",
-    color: "#000",
+    borderColor: colors.primary,
+    backgroundColor: colors.white,
+    color: colors.text,
   },
   inputContainer: {
     width: "100%",
@@ -263,17 +289,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#007BFF",
-    backgroundColor: "#fff",
+    borderColor: colors.primary,
+    backgroundColor: colors.white,
     borderRadius: 8,
     paddingHorizontal: 10,
+  },
+  emailIcon: {
+    paddingHorizontal: 10,
+  },
+  emailInput: {
+    flex: 1,
+    paddingVertical: 10,
   },
   passwordContainer: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#007BFF",
-    backgroundColor: "#fff",
+    borderColor: colors.primary,
+    backgroundColor: colors.white,
     borderRadius: 8,
     paddingHorizontal: 10,
   },
@@ -283,8 +316,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingRight: 10,
   },
+  eyeButton: {
+    padding: 5,
+  },
   button: {
-    backgroundColor: "#007BFF",
+    backgroundColor: colors.primary,
     paddingVertical: 14,
     borderRadius: 10,
     width: "100%",
@@ -292,7 +328,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "700",
     fontSize: 16,
   },
@@ -303,11 +339,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   link: {
-    color: "#007BFF",
+    color: colors.primary,
     fontWeight: "600",
   },
   errorText: {
-    color: "red",
+    color: colors.errorText,
     fontSize: 12,
     marginTop: 4,
   },

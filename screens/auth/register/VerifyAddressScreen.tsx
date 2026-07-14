@@ -13,13 +13,27 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Icon from "react-native-vector-icons/Ionicons";
 import CustomOtpInput from "@/components/CustomOtpInput";
 import { useState, useEffect } from "react";
+import { colors } from "@/constants/theme";
+import { useCountdown } from "@/hooks/useCountdown";
+import { verifyEmailCode, resendVerificationCode } from "@/services/auth";
+import { ApiError } from "@/services/api";
 
-export default function VerifyAddressScreen() {
+type VerifyAddressScreenProps = {
+  email: string;
+};
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+export default function VerifyAddressScreen({
+  email,
+}: VerifyAddressScreenProps) {
   const { width } = useWindowDimensions();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [timer, setTimer] = useState(60);
+  const { secondsLeft: timer, reset: resetTimer } = useCountdown(
+    RESEND_COOLDOWN_SECONDS,
+  );
 
   const handleContinue = async () => {
     Keyboard.dismiss();
@@ -32,11 +46,11 @@ export default function VerifyAddressScreen() {
     try {
       setLoading(true);
       setError(null);
-      // Call API here
-    } catch (err: any) {
-      if (err.response?.data?.message) setError(err.response.data.message);
-      else if (err.request) setError("Problème de connexion internet");
-      else setError("Une erreur est survenue");
+      await verifyEmailCode({ email, code });
+    } catch (err: unknown) {
+      setError(
+        err instanceof ApiError ? err.message : "Une erreur est survenue",
+      );
     } finally {
       setLoading(false);
     }
@@ -46,22 +60,20 @@ export default function VerifyAddressScreen() {
     try {
       setLoading(true);
       setError(null);
-      setTimer(60);
-      // Resend API call
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Impossible de renvoyer le code");
+      await resendVerificationCode(email);
+      resetTimer();
+    } catch (err: unknown) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Impossible de renvoyer le code",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => () => setCode(""), []);
-  useEffect(() => {
-    if (timer > 0) {
-      const interval = setInterval(() => setTimer((t) => t - 1), 1000);
-      return () => clearInterval(interval);
-    }
-  }, [timer]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -69,8 +81,8 @@ export default function VerifyAddressScreen() {
         <Icon
           name="arrow-back"
           size={26}
-          color="black"
-          style={{ paddingHorizontal: 10 }}
+          color={colors.black}
+          style={styles.backIcon}
         />
         <Text style={styles.headerTitle}>Verify your email address</Text>
         <View />
@@ -114,7 +126,11 @@ export default function VerifyAddressScreen() {
         </ScrollView>
 
         {/* Sticky bottom button */}
-        <Pressable style={styles.button} onPress={handleContinue}>
+        <Pressable
+          style={styles.button}
+          onPress={handleContinue}
+          disabled={loading}
+        >
           <Text style={styles.buttonText}>Submit</Text>
         </Pressable>
       </KeyboardAvoidingView>
@@ -133,7 +149,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#007BFF",
+    color: colors.primary,
     textAlign: "center",
   },
   scrollContainer: {
@@ -157,18 +173,18 @@ const styles = StyleSheet.create({
   resendText: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#007BFF",
+    color: colors.primary,
     textAlign: "center",
   },
   errorText: {
     fontSize: 16,
     fontWeight: "600",
-    color: "red",
+    color: colors.errorText,
     textAlign: "center",
     marginTop: 8,
   },
   button: {
-    backgroundColor: "#007BFF",
+    backgroundColor: colors.primary,
     paddingVertical: 14,
     borderRadius: 10,
     width: "90%",
@@ -177,8 +193,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "700",
     fontSize: 16,
+  },
+  backIcon: {
+    paddingHorizontal: 10,
   },
 });
