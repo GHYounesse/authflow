@@ -1,7 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef } from "react";
-import { StyleSheet, View } from "react-native";
-import { Animated } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
+import { colors } from "@/constants/theme";
+
 type Props = {
   total: number;
   activeIndex: number;
@@ -31,7 +32,9 @@ export default function Indicators({ total, activeIndex }: Props) {
         useNativeDriver: false,
       }).start();
     }
-  }, [activeIndex]);
+    // widths/opacities are stable Animated.Value refs seeded once above; total drives the loop bounds
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, total]);
   return (
     <View style={styles.container}>
       {Array.from({ length: total }).map((_, index) => (
@@ -45,8 +48,8 @@ export default function Indicators({ total, activeIndex }: Props) {
           key={index}
           colors={
             index <= activeIndex
-              ? ["#007BFF", "#2AC7B7"]
-              : ["#535557", "#535557"]
+              ? [colors.primary, colors.accent]
+              : [colors.inactive, colors.inactive]
           }
         >
           <Animated.View

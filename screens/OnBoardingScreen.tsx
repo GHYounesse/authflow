@@ -1,10 +1,8 @@
-import { View, Text } from "react-native";
-import { useState } from "react";
+import { useRef, useState, useEffect } from "react";
+import { Animated } from "react-native";
 import FeatureHighlightScreen from "./onboarding/FeatureHighlightScreen";
 import GetStartedScreen from "./onboarding/GetStartedScreen";
 import WelcomeScreen from "./onboarding/WelcomeScreen";
-import { useRef, useEffect } from "react";
-import { Animated, Dimensions } from "react-native";
 export default function OnBoardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const slides = [WelcomeScreen, FeatureHighlightScreen, GetStartedScreen];

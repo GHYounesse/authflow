@@ -1,9 +1,20 @@
 import React, { useEffect, useRef } from "react";
-import { View, Image, Animated, Easing, Dimensions } from "react-native";
+import {
+  View,
+  Image,
+  Animated,
+  Easing,
+  Dimensions,
+  StyleSheet,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+import { colors } from "@/constants/theme";
 
-const { width, height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
+const LOADER_DOT_SIZES = [20, 17, 14, 11, 8, 5, 3, 1];
+const LOADER_RADIUS = width * 0.1;
+
 export function SplashScreen() {
   const rotate = useRef(new Animated.Value(0)).current;
 
@@ -16,26 +27,16 @@ export function SplashScreen() {
         useNativeDriver: true,
       }),
     ).start();
-  }, []);
+  }, [rotate]);
 
   const rotateInterpolate = rotate.interpolate({
     inputRange: [0, 1],
     outputRange: ["0deg", "360deg"],
   });
 
-  const sizes = [20, 17, 14, 11, 8, 5, 3, 1];
-  const radius = width * 0.1;
   return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "#fff",
-      }}
-    >
-      {/* Logo / Avatar */}
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.logoContainer}>
         <Image
           source={require("@/assets/images/authflow_icon.png")}
           style={{ width: width * 0.5, height: width * 0.5 }}
@@ -43,46 +44,26 @@ export function SplashScreen() {
         />
       </View>
 
-      {/* Custom Loader */}
-      <View
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          marginBottom: 32,
-        }}
-      >
+      <View style={styles.loaderContainer}>
         <Animated.View
-          style={{
-            width: radius * 2,
-            height: radius * 2,
-            justifyContent: "center",
-            alignItems: "center",
-            transform: [{ rotate: rotateInterpolate }],
-          }}
+          style={[
+            styles.loader,
+            {
+              width: LOADER_RADIUS * 2,
+              height: LOADER_RADIUS * 2,
+              transform: [{ rotate: rotateInterpolate }],
+            },
+          ]}
         >
-          {sizes.map((size, index) => {
-            const angle = (index * 360) / sizes.length;
-            // const radius = 40;
-
-            const x = radius * Math.cos((angle * Math.PI) / 180);
-            const y = radius * Math.sin((angle * Math.PI) / 180);
+          {LOADER_DOT_SIZES.map((size, index) => {
+            const angle = (index * 360) / LOADER_DOT_SIZES.length;
+            const x = LOADER_RADIUS * Math.cos((angle * Math.PI) / 180);
+            const y = LOADER_RADIUS * Math.sin((angle * Math.PI) / 180);
 
             return (
-              // <View
-              //   key={index}
-              //   style={{
-              //     position: "absolute",
-              //     width: size,
-              //     height: size,
-              //     borderRadius: size / 2,
-              //     transform: [{ translateX: x }, { translateY: y }],
-              //   }}
-              // >
-              //   <LinearGradient colors={["#007BFF", "#2AC7B7"]} style={{ flex: 1, borderRadius: 100 }} />
-              // </View>
               <LinearGradient
                 key={index}
-                colors={["#007BFF", "#2AC7B7"]}
+                colors={[colors.primary, colors.accent]}
                 style={{
                   position: "absolute",
                   width: size,
@@ -98,3 +79,26 @@ export function SplashScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.white,
+  },
+  logoContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loaderContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 32,
+  },
+  loader: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});

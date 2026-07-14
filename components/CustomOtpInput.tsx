@@ -1,5 +1,12 @@
 import React, { useRef, useState, useEffect } from "react";
-import { TextInput, StyleSheet, Animated } from "react-native";
+import {
+  TextInput,
+  StyleSheet,
+  Animated,
+  NativeSyntheticEvent,
+  TextInputKeyPressEventData,
+} from "react-native";
+import { colors } from "@/constants/theme";
 
 interface CustomOtpInputProps {
   length?: number;
@@ -53,7 +60,7 @@ export default function CustomOtpInput({
         }),
       ]).start();
     }
-  }, [error]);
+  }, [error, shakeAnim]);
 
   useEffect(() => {
     if (autoFocus) {
@@ -78,7 +85,10 @@ export default function CustomOtpInput({
     if (updated.length === length) onFilled?.(updated);
   };
 
-  const handleKeyPress = (e: any, index: number) => {
+  const handleKeyPress = (
+    e: NativeSyntheticEvent<TextInputKeyPressEventData>,
+    index: number,
+  ) => {
     if (e.nativeEvent.key === "Backspace" && !value[index] && index > 0) {
       inputs.current[index - 1]?.focus();
     }
@@ -123,16 +133,15 @@ const styles = StyleSheet.create({
     height: 55,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#2A3447",
-    // backgroundColor: "#0F1622",
-    color: "#007BFF",
+    borderColor: colors.border,
+    color: colors.primary,
     textAlign: "center",
     fontSize: 20,
   },
   focusedInput: {
-    borderColor: "#545963",
+    borderColor: colors.borderFocused,
   },
   errorInput: {
-    borderColor: "#FF4D4D",
+    borderColor: colors.error,
   },
 });
