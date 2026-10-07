@@ -137,6 +137,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
     textAlign: "center",
     fontSize: 20,
+    outlineWidth: 0,
   },
   focusedInput: {
     borderColor: colors.borderFocused,
