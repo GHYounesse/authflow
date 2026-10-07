@@ -69,19 +69,29 @@ export default function CustomOtpInput({
   }, [autoFocus]);
 
   const handleChange = (text: string, index: number) => {
-    if (text.length > 1) {
-      const pasted = text.slice(0, length);
-      onChange(pasted);
-      if (pasted.length === length) onFilled?.(pasted);
-      return;
+    let digits = text.replace(/\D/g, "");
+    if (text && !digits) return;
+
+    if (digits.length > 1) {
+      const existing = value[index];
+      if (existing && digits.length === 2) {
+        // Typing over a filled box: keep only the newly typed digit.
+        digits = digits[0] === existing ? digits[1] : digits[0];
+      } else {
+        const pasted = digits.slice(0, length);
+        onChange(pasted);
+        inputs.current[Math.min(pasted.length, length - 1)]?.focus();
+        if (pasted.length === length) onFilled?.(pasted);
+        return;
+      }
     }
 
     const newValue = value.split("");
-    newValue[index] = text;
+    newValue[index] = digits;
     const updated = newValue.join("").slice(0, length);
     onChange(updated);
 
-    if (text && index < length - 1) inputs.current[index + 1]?.focus();
+    if (digits && index < length - 1) inputs.current[index + 1]?.focus();
     if (updated.length === length) onFilled?.(updated);
   };
 
@@ -110,7 +120,9 @@ export default function CustomOtpInput({
             error && styles.errorInput,
           ]}
           keyboardType="number-pad"
-          maxLength={1}
+          maxLength={length}
+          textContentType="oneTimeCode"
+          autoComplete="sms-otp"
           value={value[index] || ""}
           onChangeText={(text) => handleChange(text, index)}
           onKeyPress={(e) => handleKeyPress(e, index)}
