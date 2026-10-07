@@ -4,15 +4,16 @@ import {
   StyleSheet,
   Pressable,
   Keyboard,
-  useWindowDimensions,
   ScrollView,
   Platform,
   KeyboardAvoidingView,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Icon from "react-native-vector-icons/Ionicons";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import CustomOtpInput from "@/components/CustomOtpInput";
-import { useState, useEffect } from "react";
 import { colors } from "@/constants/theme";
 import { useCountdown } from "@/hooks/useCountdown";
 import { verifyEmailCode, resendVerificationCode } from "@/services/auth";
@@ -22,116 +23,204 @@ type VerifyAddressScreenProps = {
   email: string;
 };
 
+const CODE_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
 
 export default function VerifyAddressScreen({
   email,
 }: VerifyAddressScreenProps) {
-  const { width } = useWindowDimensions();
+  const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const { secondsLeft: timer, reset: resetTimer } = useCountdown(
+  const [info, setInfo] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const { secondsLeft, reset: resetTimer } = useCountdown(
     RESEND_COOLDOWN_SECONDS,
   );
 
-  const handleContinue = async () => {
+  const goBack = () =>
+    router.canGoBack() ? router.back() : router.replace("/register");
+
+  const verify = async (value: string) => {
+    if (verifying) return;
     Keyboard.dismiss();
 
-    if (code.length !== 6) {
-      setError("Veuillez entrer un code valide à 6 chiffres");
+    if (value.length !== CODE_LENGTH) {
+      setError(`Please enter the ${CODE_LENGTH}-digit code`);
       return;
     }
 
     try {
-      setLoading(true);
+      setVerifying(true);
       setError(null);
-      await verifyEmailCode({ email, code });
+      setInfo(null);
+      await verifyEmailCode({ email, code: value });
+      setVerified(true);
     } catch (err: unknown) {
-      setError(
-        err instanceof ApiError ? err.message : "Une erreur est survenue",
-      );
+      setError(err instanceof ApiError ? err.message : "Something went wrong");
     } finally {
-      setLoading(false);
+      setVerifying(false);
     }
   };
 
   const handleResend = async () => {
     try {
-      setLoading(true);
+      setResending(true);
       setError(null);
+      setInfo(null);
       await resendVerificationCode(email);
+      setCode("");
       resetTimer();
+      setInfo("A new code has been sent to your email");
     } catch (err: unknown) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : "Impossible de renvoyer le code",
+        err instanceof ApiError ? err.message : "Unable to resend the code",
       );
     } finally {
-      setLoading(false);
+      setResending(false);
     }
   };
 
-  useEffect(() => () => setCode(""), []);
+  if (!email) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.centered}>
+          <Text style={styles.title}>Missing email address</Text>
+          <Text style={styles.description}>
+            Please go back and register again.
+          </Text>
+          <Pressable
+            style={styles.button}
+            onPress={() => router.replace("/register")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonText}>Back to register</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (verified) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.centered}>
+          <Icon name="checkmark-circle" size={80} color={colors.accent} />
+          <Text style={styles.title}>Email verified</Text>
+          <Text style={styles.description}>
+            Your email address has been confirmed.
+          </Text>
+          <Pressable
+            style={styles.button}
+            onPress={() => router.replace("/")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonText}>Continue</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const canResend = secondsLeft === 0 && !resending && !verifying;
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Icon
-          name="arrow-back"
-          size={26}
-          color={colors.black}
-          style={styles.backIcon}
-        />
+        <Pressable
+          onPress={goBack}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          style={styles.backButton}
+        >
+          <Icon name="arrow-back" size={26} color={colors.black} />
+        </Pressable>
         <Text style={styles.headerTitle}>Verify your email address</Text>
-        <View />
+        <View style={styles.backButton} />
       </View>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "height" : "padding"}
-        style={{ flex: 1 }}
+        style={styles.flex}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContainer}
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.description}>
-            We sent a verification 6-digit code to your email address.{"\n"}
-            Enter it below.
+            We sent a {CODE_LENGTH}-digit code to{"\n"}
+            <Text style={styles.email}>{email}</Text>
+            {"\n"}Enter it below.
           </Text>
 
           <CustomOtpInput
-            length={6}
+            length={CODE_LENGTH}
             value={code}
             error={!!error}
             onChange={(val) => {
               setCode(val);
               if (error) setError(null);
             }}
+            onFilled={verify}
           />
 
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {error ? (
+            <Text style={styles.errorText} accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
+          {info ? (
+            <Text style={styles.infoText} accessibilityLiveRegion="polite">
+              {info}
+            </Text>
+          ) : null}
 
-          <Text style={styles.resendTxt}>
-            {timer > 0 ? `Re-send in ${timer}s` : "Didn't receive the code?"}
-          </Text>
-          <Pressable
-            onPress={handleResend}
-            disabled={timer > 0 || loading}
-            style={{ paddingVertical: width * 0.01 }}
-          >
-            <Text style={styles.resendText}>Resend</Text>
-          </Pressable>
+          <View style={styles.resendRow}>
+            {secondsLeft > 0 ? (
+              <Text style={styles.resendHint}>
+                Resend code in {secondsLeft}s
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.resendHint}>
+                  Didn&apos;t receive the code?
+                </Text>
+                <Pressable
+                  onPress={handleResend}
+                  disabled={!canResend}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  {resending ? (
+                    <ActivityIndicator color={colors.primary} />
+                  ) : (
+                    <Text style={styles.resendLink}>Resend</Text>
+                  )}
+                </Pressable>
+              </>
+            )}
+          </View>
         </ScrollView>
 
-        {/* Sticky bottom button */}
         <Pressable
-          style={styles.button}
-          onPress={handleContinue}
-          disabled={loading}
+          style={[
+            styles.button,
+            styles.stickyButton,
+            verifying && styles.disabled,
+          ]}
+          onPress={() => verify(code)}
+          disabled={verifying}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: verifying, busy: verifying }}
         >
-          <Text style={styles.buttonText}>Submit</Text>
+          {verifying ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.buttonText}>Submit</Text>
+          )}
         </Pressable>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -139,12 +228,24 @@ export default function VerifyAddressScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    gap: 12,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     padding: 10,
+  },
+  backButton: {
+    width: 40,
+    alignItems: "center",
   },
   headerTitle: {
     fontSize: 18,
@@ -152,36 +253,57 @@ const styles = StyleSheet.create({
     color: colors.primary,
     textAlign: "center",
   },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: colors.primary,
+    textAlign: "center",
+  },
   scrollContainer: {
     flexGrow: 1,
-
     alignItems: "center",
     padding: 25,
   },
   description: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "500",
     textAlign: "center",
-    marginBottom: 16,
+    marginBottom: 24,
+    lineHeight: 24,
   },
-  resendTxt: {
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-    marginTop: 16,
-  },
-  resendText: {
-    fontSize: 16,
-    fontWeight: "600",
+  email: {
+    fontWeight: "700",
     color: colors.primary,
-    textAlign: "center",
   },
   errorText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
     color: colors.errorText,
     textAlign: "center",
-    marginTop: 8,
+    marginTop: 12,
+  },
+  infoText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.accent,
+    textAlign: "center",
+    marginTop: 12,
+  },
+  resendRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 24,
+    minHeight: 28,
+  },
+  resendHint: {
+    fontSize: 15,
+    color: colors.textMuted,
+  },
+  resendLink: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.primary,
   },
   button: {
     backgroundColor: colors.primary,
@@ -190,14 +312,18 @@ const styles = StyleSheet.create({
     width: "90%",
     alignSelf: "center",
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
+  },
+  stickyButton: {
     marginBottom: 20,
+  },
+  disabled: {
+    opacity: 0.6,
   },
   buttonText: {
     color: colors.white,
     fontWeight: "700",
     fontSize: 16,
-  },
-  backIcon: {
-    paddingHorizontal: 10,
   },
 });
