@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { colors } from "@/constants/theme";
 
@@ -9,14 +9,18 @@ type Props = {
 };
 
 export default function Indicators({ total, activeIndex }: Props) {
-  const widths = useRef<Animated.Value[]>([]).current;
-  const opacities = useRef<Animated.Value[]>([]).current;
-  if (widths.length === 0) {
-    for (let i = 0; i < total; i++) {
-      widths.push(new Animated.Value(i === activeIndex ? 24 : 8));
-      opacities.push(new Animated.Value(i === activeIndex ? 1 : 0.5));
-    }
-  }
+  const [widths] = useState(() =>
+    Array.from(
+      { length: total },
+      (_, i) => new Animated.Value(i === activeIndex ? 24 : 8),
+    ),
+  );
+  const [opacities] = useState(() =>
+    Array.from(
+      { length: total },
+      (_, i) => new Animated.Value(i === activeIndex ? 1 : 0.5),
+    ),
+  );
 
   useEffect(() => {
     for (let i = 0; i < total; i++) {
@@ -32,9 +36,8 @@ export default function Indicators({ total, activeIndex }: Props) {
         useNativeDriver: false,
       }).start();
     }
-    // widths/opacities are stable Animated.Value refs seeded once above; total drives the loop bounds
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIndex, total]);
+  }, [activeIndex, total, widths, opacities]);
+
   return (
     <View style={styles.container}>
       {Array.from({ length: total }).map((_, index) => (

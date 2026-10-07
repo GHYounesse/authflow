@@ -28,7 +28,7 @@ export default function CustomOtpInput({
   const inputs = useRef<TextInput[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
-  const shakeAnim = useRef(new Animated.Value(0)).current;
+  const [shakeAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (error) {
