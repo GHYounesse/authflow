@@ -11,4 +11,5 @@ export const colors = {
   error: "#FF4D4D",
   errorText: "red",
   inactive: "#535557",
+  background: "#F5F7FA",
 } as const;
