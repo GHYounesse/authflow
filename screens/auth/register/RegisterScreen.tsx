@@ -9,221 +9,215 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import Icon from "react-native-vector-icons/Ionicons";
 import { Link, useRouter } from "expo-router";
 import { colors } from "@/constants/theme";
+import FormField from "@/components/FormField";
 import { registerUser } from "@/services/auth";
 import { ApiError } from "@/services/api";
+import {
+  hasErrors,
+  validateField,
+  validateRegister,
+  type FormErrors,
+  type RegisterFields,
+} from "@/utils/validation";
+
+const EMPTY_ERRORS: FormErrors = {
+  name: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+};
 
 export default function RegisterScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [errors, setErrors] = useState({
+  const [values, setValues] = useState<RegisterFields>({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
-  const validateForm = () => {
-    const newErrors: {
-      name: string;
-      email: string;
-      password: string;
-      confirmPassword: string;
-    } = {
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    };
+  const [errors, setErrors] = useState<FormErrors>(EMPTY_ERRORS);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-    // Name
-    if (!name.trim()) newErrors.name = "Name is required";
+  const emailInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<TextInput>(null);
+  const confirmPasswordInputRef = useRef<TextInput>(null);
 
-    // Email
-    if (!email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = "Invalid email address";
-    }
+  const handleChange = (field: keyof RegisterFields) => (text: string) => {
+    const next = { ...values, [field]: text };
+    setValues(next);
+    setSubmitError(null);
 
-    // Password
-    if (!password) newErrors.password = "Password is required";
-    else if (password.length < 6)
-      newErrors.password = "Password must be at least 6 characters";
-
-    // Confirm password
-    if (!confirmPassword) newErrors.confirmPassword = "Confirm your password";
-    else if (confirmPassword !== password)
-      newErrors.confirmPassword = "Passwords do not match";
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
+    // Only re-validate fields that are already showing an error, so users
+    // aren't nagged while typing for the first time.
+    setErrors((prev) => {
+      const updated = { ...prev };
+      if (prev[field]) updated[field] = validateField(field, next);
+      if (field === "password" && prev.confirmPassword) {
+        updated.confirmPassword = validateField("confirmPassword", next);
+      }
+      return updated;
+    });
   };
-  const isValid =
-    name &&
-    email &&
-    password &&
-    confirmPassword &&
-    password === confirmPassword;
+
+  const handleBlur = (field: keyof RegisterFields) => () => {
+    if (!values[field]) return;
+    setErrors((prev) => ({ ...prev, [field]: validateField(field, values) }));
+  };
 
   const handleSubmit = async () => {
-    if (!validateForm()) return;
+    if (submitting) return;
+
+    const newErrors = validateRegister(values);
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
 
     try {
       setSubmitting(true);
       setSubmitError(null);
-      await registerUser({ name, email, password });
+      const email = values.email.trim();
+      await registerUser({
+        name: values.name.trim(),
+        email,
+        password: values.password,
+      });
       router.push({ pathname: "/verify-email", params: { email } });
     } catch (err: unknown) {
       setSubmitError(
-        err instanceof ApiError ? err.message : "Une erreur est survenue",
+        err instanceof ApiError ? err.message : "Something went wrong",
       );
     } finally {
       setSubmitting(false);
     }
   };
+
   return (
-    <SafeAreaView style={[styles.container]}>
+    <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
+        style={styles.flex}
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
         >
-          <View style={[styles.header]}>
+          <View style={styles.header}>
             <Image
               source={require("@/assets/images/authflow_icon.png")}
               style={{ width: width * 0.3, height: width * 0.3 }}
               resizeMode="contain"
             />
-            <Text style={[styles.title]}>Create An Account</Text>
+            <Text style={styles.title}>Create An Account</Text>
+            <Text style={styles.subtitle}>
+              Sign up to get started with AuthFlow
+            </Text>
           </View>
-          <View style={[styles.registerform]}>
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Name</Text>
-              <TextInput
-                placeholder="Enter your name"
-                style={styles.input}
-                onChangeText={setName}
-                placeholderTextColor={colors.placeholder}
-                value={name}
-              />
-              {errors.name ? (
-                <Text style={styles.errorText}>{errors.name}</Text>
-              ) : null}
-            </View>
 
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Email Address</Text>
-              <View style={[styles.emailContainer]}>
-                <Icon
-                  name="mail-outline"
-                  size={22}
-                  color={colors.textMuted}
-                  style={styles.emailIcon}
-                />
-                <TextInput
-                  style={styles.emailInput}
-                  onChangeText={setEmail}
-                  placeholder="Enter your email address"
-                  value={email}
-                  placeholderTextColor={colors.placeholder}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-              {errors.email ? (
-                <Text style={styles.errorText}>{errors.email}</Text>
-              ) : null}
-            </View>
+          <View style={styles.card}>
+            <FormField
+              label="Name"
+              icon="person-outline"
+              placeholder="Enter your name"
+              value={values.name}
+              error={errors.name}
+              onChangeText={handleChange("name")}
+              onBlur={handleBlur("name")}
+              editable={!submitting}
+              autoComplete="name"
+              textContentType="name"
+              returnKeyType="next"
+              onSubmitEditing={() => emailInputRef.current?.focus()}
+            />
 
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Password</Text>
-              <View style={styles.passwordContainer}>
-                <TextInput
-                  style={styles.passwordInput}
-                  onChangeText={setPassword}
-                  value={password}
-                  placeholderTextColor={colors.placeholder}
-                  placeholder="Enter your password"
-                  secureTextEntry={!showPassword}
-                  autoCorrect={false}
-                />
+            <FormField
+              ref={emailInputRef}
+              label="Email Address"
+              icon="mail-outline"
+              placeholder="Enter your email address"
+              value={values.email}
+              error={errors.email}
+              onChangeText={handleChange("email")}
+              onBlur={handleBlur("email")}
+              editable={!submitting}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
+            />
 
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Icon
-                    name={showPassword ? "eye-off" : "eye"}
-                    size={22}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-              {errors.password ? (
-                <Text style={styles.errorText}>{errors.password}</Text>
-              ) : null}
-            </View>
+            <FormField
+              ref={passwordInputRef}
+              label="Password"
+              icon="lock-closed-outline"
+              password
+              placeholder="At least 8 characters, with a number"
+              value={values.password}
+              error={errors.password}
+              onChangeText={handleChange("password")}
+              onBlur={handleBlur("password")}
+              editable={!submitting}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="password-new"
+              textContentType="newPassword"
+              returnKeyType="next"
+              onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
+            />
 
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Confirm Password</Text>
-              <View style={styles.passwordContainer}>
-                <TextInput
-                  style={styles.passwordInput}
-                  onChangeText={setConfirmPassword}
-                  value={confirmPassword}
-                  placeholderTextColor={colors.placeholder}
-                  placeholder="Confirm your password"
-                  secureTextEntry={!showConfirmPassword}
-                  autoCorrect={false}
-                />
+            <FormField
+              ref={confirmPasswordInputRef}
+              label="Confirm Password"
+              icon="lock-closed-outline"
+              password
+              placeholder="Confirm your password"
+              value={values.confirmPassword}
+              error={errors.confirmPassword}
+              onChangeText={handleChange("confirmPassword")}
+              onBlur={handleBlur("confirmPassword")}
+              editable={!submitting}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="password-new"
+              textContentType="newPassword"
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
+            />
 
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Icon
-                    name={showConfirmPassword ? "eye-off" : "eye"}
-                    size={22}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-              {errors.confirmPassword ? (
-                <Text style={styles.errorText}>{errors.confirmPassword}</Text>
-              ) : null}
-            </View>
             {submitError ? (
-              <Text style={styles.errorText}>{submitError}</Text>
+              <Text
+                style={styles.submitErrorText}
+                accessibilityLiveRegion="polite"
+              >
+                {submitError}
+              </Text>
             ) : null}
+
             <TouchableOpacity
-              style={[
-                styles.button,
-                { opacity: isValid && !submitting ? 1 : 0.5 },
-              ]}
-              disabled={!isValid || submitting}
+              style={[styles.button, submitting && styles.buttonDisabled]}
+              disabled={submitting}
               onPress={handleSubmit}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: submitting, busy: submitting }}
             >
-              <Text style={styles.buttonText}>Register</Text>
+              {submitting ? (
+                <ActivityIndicator color={colors.white} />
+              ) : (
+                <Text style={styles.buttonText}>Register</Text>
+              )}
             </TouchableOpacity>
+
             <Text style={styles.linkText}>
               Have an account already?
               <Link href="/" style={styles.link}>
@@ -237,87 +231,58 @@ export default function RegisterScreen() {
     </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 10,
+    backgroundColor: colors.background,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    padding: 16,
   },
   header: {
     alignItems: "center",
     marginTop: 20,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   title: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: "800",
     color: colors.primary,
     textAlign: "center",
     paddingTop: 10,
   },
-  registerform: {
-    flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 20,
-    alignItems: "center",
-    gap: 4,
+  subtitle: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  card: {
     width: "100%",
     maxWidth: 400,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.primary,
-    textAlign: "center",
-  },
-  input: {
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    width: "100%",
-    borderRadius: 10,
-    borderColor: colors.primary,
+    alignSelf: "center",
     backgroundColor: colors.white,
-    color: colors.text,
-  },
-  inputContainer: {
-    width: "100%",
-    marginBottom: 16,
-    alignItems: "flex-start",
-    gap: 6,
-  },
-  emailContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.white,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-  },
-  emailIcon: {
-    paddingHorizontal: 10,
-  },
-  emailInput: {
-    flex: 1,
-    paddingVertical: 10,
-  },
-  passwordContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.white,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-  },
-
-  passwordInput: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingRight: 10,
-  },
-  eyeButton: {
-    padding: 5,
+    borderRadius: 16,
+    padding: 20,
+    gap: 4,
+    ...Platform.select({
+      web: {
+        boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.06)",
+      },
+      default: {
+        shadowColor: colors.black,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+        elevation: 2,
+      },
+    }),
   },
   button: {
     backgroundColor: colors.primary,
@@ -325,7 +290,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     width: "100%",
     alignItems: "center",
-    marginTop: 20,
+    justifyContent: "center",
+    marginTop: 12,
+    minHeight: 48,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   buttonText: {
     color: colors.white,
@@ -342,9 +312,10 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: "600",
   },
-  errorText: {
+  submitErrorText: {
     color: colors.errorText,
-    fontSize: 12,
-    marginTop: 4,
+    fontSize: 14,
+    textAlign: "center",
+    marginVertical: 4,
   },
 });
