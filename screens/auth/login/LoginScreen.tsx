@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 import { colors } from "@/constants/theme";
 import FormField from "@/components/FormField";
+import { useAuth } from "@/context/AuthContext";
 import { loginUser } from "@/services/auth";
 import { ApiError } from "@/services/api";
 import {
@@ -28,6 +29,7 @@ const EMPTY_ERRORS: LoginErrors = { email: "", password: "" };
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { signIn } = useAuth();
   const { width } = useWindowDimensions();
   const [values, setValues] = useState<LoginFields>({
     email: "",
@@ -60,9 +62,9 @@ export default function LoginScreen() {
     try {
       setSubmitting(true);
       setSubmitError(null);
-      await loginUser({ email, password: values.password });
-      // TODO: store the returned token and navigate to the signed-in area
-      // once a session layer and home screen exist.
+      const { token } = await loginUser({ email, password: values.password });
+      // The route guard moves the user to the signed-in stack automatically.
+      await signIn(token);
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 403) {
         // Account exists but the email hasn't been verified yet.

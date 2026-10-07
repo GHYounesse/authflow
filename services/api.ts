@@ -11,6 +11,17 @@ export class ApiError extends Error {
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
 const REQUEST_TIMEOUT_MS = 15000;
 
+let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
 if (!API_BASE_URL) {
   console.warn(
     "EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env and restart Expo.",
@@ -44,7 +55,11 @@ async function request<T>(
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       signal: controller.signal,
-      headers: { "Content-Type": "application/json", ...headers },
+      headers: {
+        "Content-Type": "application/json",
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...headers,
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (err) {
@@ -60,6 +75,8 @@ async function request<T>(
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    // Only a rejected token counts as a session expiry, not a failed login.
+    if (response.status === 401 && authToken) onUnauthorized?.();
     throw new ApiError(extractMessage(data), response.status);
   }
 
