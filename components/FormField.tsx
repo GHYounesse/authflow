@@ -7,7 +7,7 @@ import {
   StyleSheet,
   type TextInputProps,
 } from "react-native";
-import Icon from "react-native-vector-icons/Ionicons";
+import Icon from "@expo/vector-icons/Ionicons";
 import { colors } from "@/constants/theme";
 
 type FormFieldProps = TextInputProps & {
@@ -19,7 +19,16 @@ type FormFieldProps = TextInputProps & {
 };
 
 const FormField = forwardRef<TextInput, FormFieldProps>(function FormField(
-  { label, error, icon, password = false, style, onFocus, onBlur, ...inputProps },
+  {
+    label,
+    error,
+    icon,
+    password = false,
+    style,
+    onFocus,
+    onBlur,
+    ...inputProps
+  },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
