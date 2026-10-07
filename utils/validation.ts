@@ -51,3 +51,13 @@ export function validateRegister(values: RegisterFields): FormErrors {
 export function hasErrors(errors: FormErrors): boolean {
   return Object.values(errors).some((message) => message !== "");
 }
+
+export type LoginFields = Pick<RegisterFields, "email" | "password">;
+export type LoginErrors = Record<keyof LoginFields, string>;
+
+export function validateLogin({ email, password }: LoginFields): LoginErrors {
+  return {
+    email: validateField("email", { email } as RegisterFields),
+    password: password ? "" : "Password is required",
+  };
+}

@@ -1,5 +1,7 @@
 import { api } from "@/services/api";
 import type {
+  LoginPayload,
+  LoginResponse,
   RegisterPayload,
   RegisterResponse,
   VerifyEmailPayload,
@@ -17,4 +19,8 @@ export function verifyEmailCode(payload: VerifyEmailPayload) {
 
 export function resendVerificationCode(email: string) {
   return api.post<ResendCodeResponse>("/auth/resend-code", { email });
+}
+
+export function loginUser(payload: LoginPayload) {
+  return api.post<LoginResponse>("/auth/login", payload);
 }

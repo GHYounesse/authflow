@@ -114,7 +114,7 @@ export default function VerifyAddressScreen({
           </Text>
           <Pressable
             style={styles.button}
-            onPress={() => router.replace("/")}
+            onPress={() => router.replace("/login")}
             accessibilityRole="button"
           >
             <Text style={styles.buttonText}>Continue</Text>

@@ -220,7 +220,7 @@ export default function RegisterScreen() {
 
             <Text style={styles.linkText}>
               Have an account already?
-              <Link href="/" style={styles.link}>
+              <Link href="/login" style={styles.link}>
                 {" "}
                 Log in
               </Link>
